@@ -1,198 +1,241 @@
+import json
+import re
+from typing import Any, Dict, List, Optional, Tuple
 import streamlit as st
 
-# --- 1. DATA MAP: TRILINGUAL TERMINOLOGY & SPIRITUAL ACTIONS ---
-GEOMANTIC_DATA = {
-    (1, 1, 1, 1): {
-        "latin": "Via", "hausa": "Hanya", "zarma": "Fondi",
-        "meaning": {"EN": "Change and journeys.", "FR": "Changement et voyages."},
-        "rec_insight": {"EN": "The path is open; the spirits of the road clear your way.", "FR": "Le chemin est ouvert ; les esprits de la route dégagent votre voie."},
-        "recommendation": {
-            "EN": "Pour a libation of 'Fura' (millet and milk) at a three-way crossroads.", 
-            "FR": "Versez une libation de 'Fura' (mil et lait) à un carrefour à trois voies."
-        }
-    },
-    (2, 2, 2, 2): {
-        "latin": "Populus", "hausa": "Jama'a", "zarma": "Boro-boize",
-        "meaning": {"EN": "Stability and public matters.", "FR": "Stabilité et affaires publiques."},
-        "rec_insight": {"EN": "The community and the 'Doguwa' (Earth spirit) stand behind you.", "FR": "La communauté et la 'Doguwa' (esprit de la terre) vous soutiennent."},
-        "recommendation": {
-            "EN": "Offer a white hen to a communal shrine to ensure social peace.", 
-            "FR": "Offrez une poule blanche à un autel pour assurer la paix sociale."
-        }
-    },
-    (2, 1, 1, 2): {
-        "latin": "Conjunctio", "hausa": "Gama", "zarma": "Marga",
-        "meaning": {"EN": "Union and joining together.", "FR": "Union et rapprochement."},
-        "rec_insight": {"EN": "A spiritual bond is forming; the Zima priest sees a meeting of souls.", "FR": "Un lien spirituel se forme ; le Zima voit une rencontre d'âmes."},
-        "recommendation": {
-            "EN": "Tie white and blue cloth together near a Baobab to bind this spiritual covenant.", 
-            "FR": "Liez un tissu blanc et bleu près d'un baobab pour sceller cette alliance."
-        }
-    },
-    (1, 2, 2, 1): {
-        "latin": "Carcer", "hausa": "Sarka", "zarma": "Kase",
-        "meaning": {"EN": "Restriction and delay.", "FR": "Restriction et retard."},
-        "rec_insight": {"EN": "A spiritual lock exists. You are under the heavy gaze of Mai-Giro.", "FR": "Un verrou spirituel existe. Vous êtes sous le regard de Mai-Giro."},
-        "recommendation": {
-            "EN": "Break old iron or a dry gourd at a threshold to shatter the spiritual cage.", 
-            "FR": "Brisez du vieux fer ou une calebasse à un seuil pour briser la cage spirituelle."
-        }
-    },
-    (2, 2, 1, 1): {
-        "latin": "Fortuna Major", "hausa": "Nasarawa", "zarma": "Izedu Beeri",
-        "meaning": {"EN": "Great fortune and victory.", "FR": "Grande fortune et victoire."},
-        "rec_insight": {"EN": "Sarkin Aljan (Spirit King) smiles upon this path.", "FR": "Sarkin Aljan (Le Roi des Esprits) sourit à ce chemin."},
-        "recommendation": {
-            "EN": "Sacrifice a white ram or distribute kola nuts to Bori practitioners.", 
-            "FR": "Sacrifiez un bélier blanc ou donnez des noix de cola aux adeptes du Bori."
-        }
-    },
-    (1, 1, 2, 2): {
-        "latin": "Fortuna Minor", "hausa": "Bakin Wata", "zarma": "Izedu Kaina",
-        "meaning": {"EN": "Small success and swift luck.", "FR": "Petite fortune et chance rapide."},
-        "rec_insight": {"EN": "A quick blessing from the 'Holey' spirits is arriving.", "FR": "Une bénédiction rapide des esprits 'Holey' arrive."},
-        "recommendation": {
-            "EN": "Offer dates and honeyed water to children to activate the spirits of luck.", 
-            "FR": "Offrez des dattes et de l'eau miellée aux enfants pour la chance."
-        }
-    },
-    (2, 1, 2, 1): {
-        "latin": "Acquisitio", "hausa": "Samu", "zarma": "Samu",
-        "meaning": {"EN": "Profit and gain.", "FR": "Profit et gain."},
-        "rec_insight": {"EN": "The river spirits (Harakoy) bring wealth to your bank.", "FR": "Les esprits du fleuve (Harakoy) apportent la richesse."},
-        "recommendation": {
-            "EN": "Bury seven cowrie shells in moist earth to ground the incoming wealth.", 
-            "FR": "Enterrez sept cauris dans une terre humide pour enraciner la richesse."
-        }
-    },
-    (1, 2, 1, 2): {
-        "latin": "Amissio", "hausa": "Rashi", "zarma": "Wura",
-        "meaning": {"EN": "Loss and letting go.", "FR": "Perte et lâcher-prise."},
-        "rec_insight": {"EN": "The 'bad wind' must be released. Let the current take it.", "FR": "Le 'mauvais vent' doit être libéré. Laissez le courant l'emporter."},
-        "recommendation": {
-            "EN": "Ritual bath with black soap, then throw the sponge into a stream.", 
-            "FR": "Bain rituel au savon noir, puis jetez l'éponge dans un cours d'eau."
-        }
-    },
-    (1, 2, 2, 2): {
-        "latin": "Laetitia", "hausa": "Fara'a", "zarma": "Kani-bine",
-        "meaning": {"EN": "Joy and health.", "FR": "Joie et santé."},
-        "rec_insight": {"EN": "The Goge fiddle plays for you; the spirits are dancing.", "FR": "Le violon Goge joue pour vous ; les esprits dansent."},
-        "recommendation": {
-            "EN": "Burn 'Turaren Wuta' (incense) and wear white to welcome light spirits.", 
-            "FR": "Brûlez du 'Turaren Wuta' et portez du blanc pour accueillir les esprits."
-        }
-    },
-    (2, 2, 2, 1): {
-        "latin": "Tristitia", "hausa": "Bakin Ciki", "zarma": "Bine-saray",
-        "meaning": {"EN": "Sorrow and depth.", "FR": "Tristesse et profondeur."},
-        "rec_insight": {"EN": "The deep spirits of the caves demand heavy focus.", "FR": "Les esprits des grottes exigent une grande concentration."},
-        "recommendation": {
-            "EN": "Offer charcoal at a termite mound to stabilize your foundations.", 
-            "FR": "Offrez du charbon sur une termitière pour stabiliser vos fondations."
-        }
-    },
-    (1, 2, 1, 1): {
-        "latin": "Puella", "hausa": "Yarinya", "zarma": "Way-boro",
-        "meaning": {"EN": "Harmony and grace.", "FR": "Harmonie et grâce."},
-        "rec_insight": {"EN": "The female Bori (Moussa) is present.", "FR": "Le Bori féminin (Moussa) est présent."},
-        "recommendation": {
-            "EN": "Apply henna (Lalle) to your palms and offer perfume to water.", 
-            "FR": "Appliquez du henné (Lalle) et offrez du parfum à l'eau."
-        }
-    },
-    (1, 1, 2, 1): {
-        "latin": "Puer", "hausa": "Yaro", "zarma": "Izedu-boro",
-        "meaning": {"EN": "Energy and force.", "FR": "Énergie et force."},
-        "rec_insight": {"EN": "Dongo the Thunderer provides the spark. Strike now.", "FR": "Dongo le Tonnerre fournit l'étincelle. Agissez maintenant."},
-        "recommendation": {
-            "EN": "Offer red palm oil to iron tools to harness the heat of the fire spirit.", 
-            "FR": "Versez de l'huile de palme sur des outils en fer pour l'esprit du feu."
-        }
-    },
-    (2, 2, 1, 2): {
-        "latin": "Albus", "hausa": "Fari", "zarma": "Kwaaray",
-        "meaning": {"EN": "Wisdom and peace.", "FR": "Sagesse et paix."},
-        "rec_insight": {"EN": "The 'White Spirits' (Bori Fari) bring a message of truth.", "FR": "Les 'Esprits Blancs' (Bori Fari) apportent la vérité."},
-        "recommendation": {
-            "EN": "Offer white milk and white kola to elders to invite ancestral wisdom.", 
-            "FR": "Offrez du lait et des noix de cola blanches aux anciens pour la sagesse."
-        }
-    },
-    (2, 1, 2, 2): {
-        "latin": "Rubeus", "hausa": "Ja", "zarma": "Chirey",
-        "meaning": {"EN": "Danger and passion.", "FR": "Danger et passion."},
-        "rec_insight": {"EN": "The 'Red Winds' blow. Beware of spiritual poison.", "FR": "Les 'Vents Rouges' soufflent. Attention au poison spirituel."},
-        "recommendation": {
-            "EN": "Sprinkle wood ash around your gate to neutralize the Evil Eye.", 
-            "FR": "Saupoudrez de la cendre à votre portail contre le mauvais œil."
-        }
-    },
-    (2, 1, 1, 1): {
-        "latin": "Caput Draconis", "hausa": "Kan Maciji", "zarma": "Dongo-me",
-        "meaning": {"EN": "Beginnings and entry.", "FR": "Commencements et entrée."},
-        "rec_insight": {"EN": "A new moon cycle begins. The threshold spirits are watching.", "FR": "Un nouveau cycle commence. Les esprits du seuil observent."},
-        "recommendation": {
-            "EN": "Plant a Neem seedling near your compound as a protective shield.", 
-            "FR": "Plantez un jeune Neem près de votre concession pour la protection."
-        }
-    },
-    (1, 1, 1, 2): {
-        "latin": "Cauda Draconis", "hausa": "Wutsiyar Maciji", "zarma": "Dongo-wanda",
-        "meaning": {"EN": "Endings and exit.", "FR": "Fins et sortie."},
-        "rec_insight": {"EN": "The debt is paid. The old spirits depart.", "FR": "La dette est payée. Les anciens esprits s'en vont."},
-        "recommendation": {
-            "EN": "Sweep the entrance at sunset with a local broom to banish the past.", 
-            "FR": "Balayez l'entrée au coucher du soleil pour bannir le passé."
-        }
-    }
-}
-
-UI_TEXT = {
-    "EN": {
-        "title": "Maroon Oracle", "subtitle": "Hausa & Songhay Divination", "btn": "Generate Full Shield",
-        "reset": "Reset All", "foundations": "1. Foundations (Mothers & Daughters)", "nephews": "2. The Nephews",
-        "court": "3. The Court (Witnesses & Judge)", "reconciler": "4. The Reconciler",
-        "rec_title": "Spiritual Sadaka Required", "error": "Please fill all fields."
-    },
-    "FR": {
-        "title": "L'Oracle Marron", "subtitle": "Divination Haoussa & Songhaï", "btn": "Générer le Blason",
-        "reset": "Réinitialiser", "foundations": "1. Fondations (Mères & Filles)", "nephews": "2. Les Neveux",
-        "court": "3. La Cour (Témoins & Juge)", "reconciler": "4. Le Réconciliateur",
-        "rec_title": "Sadaka Spirituelle Requise", "error": "Veuillez remplir tous les champs."
-    }
-}
+Figure = Tuple[int, int, int, int]
+VALID_MARK_RE = re.compile(r"^[•.*|/\s12]+$")
+INPUT_KEYS = [f"m{i}r{j}" for i in range(4) for j in range(4)]
 
 MAROON = "#800000"
 DARK_BLUE = "#003366"
 
-# --- Functions ---
-def add_figs(f1, f2):
+# --- 1. DATA MAP: CANONICAL TUPLES, TRILINGUAL LABELS & ACTIONS ---
+CANONICAL_FIGURES: Dict[Figure, Dict[str, Any]] = {
+    (1, 1, 1, 1): {
+        "id": "via", "latin": "Via", "hausa": "Hanya", "zarma": "Fondi", "house_sector": "Road / Movement",
+        "meaning": {"EN": "Change and journeys.", "FR": "Changement et voyages."},
+        "rec_insight": {"EN": "The path is open; movement across thresholds is active.", "FR": "Le chemin est ouvert ; le mouvement entre les seuils est actif."},
+        "recommendation": {"EN": "Mark a boundary threshold and keep travel records clear.", "FR": "Marquez un seuil de passage et consignez l'itinéraire."},
+    },
+    (2, 2, 2, 2): {
+        "id": "populus", "latin": "Populus", "hausa": "Jama'a", "zarma": "Boro-boize", "house_sector": "Crowd / Assembly",
+        "meaning": {"EN": "Stability and public matters.", "FR": "Stabilité et affaires publiques."},
+        "rec_insight": {"EN": "Collective alignment dominates; verify consensus before acting.", "FR": "La convergence collective domine ; vérifiez le consensus avant d'agir."},
+        "recommendation": {"EN": "Share findings with the group and document communal obligations.", "FR": "Partagez les constats avec le groupe et formalisez les engagements."},
+    },
+    (2, 1, 1, 2): {
+        "id": "conjunctio", "latin": "Conjunctio", "hausa": "Gama", "zarma": "Marga", "house_sector": "Union / Binding",
+        "meaning": {"EN": "Union and joining together.", "FR": "Union et rapprochement."},
+        "rec_insight": {"EN": "Two streams converge; terms of cooperation need explicit framing.", "FR": "Deux flux convergent ; les termes de coopération exigent un cadre clair."},
+        "recommendation": {"EN": "Record joint responsibilities and confirm mutual constraints.", "FR": "Consignez les responsabilités conjointes et validez les contraintes."},
+    },
+    (1, 2, 2, 1): {
+        "id": "carcer", "latin": "Carcer", "hausa": "Sarka", "zarma": "Kase", "house_sector": "Enclosure / Delay",
+        "meaning": {"EN": "Restriction and delay.", "FR": "Restriction et retard."},
+        "rec_insight": {"EN": "Containment or bottleneck detected; audit dependencies before forcing change.", "FR": "Confinement ou goulot détecté ; auditez les dépendances avant d'agir."},
+        "recommendation": {"EN": "Pause irreversible commitments and isolate blocking prerequisites.", "FR": "Suspendez les engagements irréversibles et isolez les blocages."},
+    },
+    (2, 2, 1, 1): {
+        "id": "fortuna_major", "latin": "Fortuna Major", "hausa": "Nasarawa", "zarma": "Izedu Beeri", "house_sector": "Ascent / Base",
+        "meaning": {"EN": "Great fortune and victory.", "FR": "Grande fortune et victoire."},
+        "rec_insight": {"EN": "Structural momentum favors consolidation from the ground up.", "FR": "L'élan structurel favorise une consolidation durable."},
+        "recommendation": {"EN": "Lock in verified baselines and avoid overextending scope.", "FR": "Verrouillez les bases vérifiées sans étendre le périmètre."},
+    },
+    (1, 1, 2, 2): {
+        "id": "fortuna_minor", "latin": "Fortuna Minor", "hausa": "Bakin Wata", "zarma": "Izedu Kaina", "house_sector": "Swift Turn",
+        "meaning": {"EN": "Small success and swift luck.", "FR": "Petite fortune et chance rapide."},
+        "rec_insight": {"EN": "Short-horizon gain is available, but requires disciplined follow-through.", "FR": "Un gain à court terme est possible, sous réserve d'un suivi rigoureux."},
+        "recommendation": {"EN": "Capture immediate wins and schedule a review checkpoint.", "FR": "Capitalisez sur les acquis immédiats et planifiez un contrôle."},
+    },
+    (2, 1, 2, 1): {
+        "id": "acquisitio", "latin": "Acquisitio", "hausa": "Samu", "zarma": "Samu", "house_sector": "Gain / Inflow",
+        "meaning": {"EN": "Profit and gain.", "FR": "Profit et gain."},
+        "rec_insight": {"EN": "Net inflow is indicated; verify provenance and custody records.", "FR": "Un apport net est indiqué ; vérifiez la provenance et la garde."},
+        "recommendation": {"EN": "Log acquired assets immediately and reconcile ledger totals.", "FR": "Enregistrez les actifs acquis et rapprochez les totaux."},
+    },
+    (1, 2, 1, 2): {
+        "id": "amissio", "latin": "Amissio", "hausa": "Rashi", "zarma": "Wura", "house_sector": "Loss / Release",
+        "meaning": {"EN": "Loss and letting go.", "FR": "Perte et lâcher-prise."},
+        "rec_insight": {"EN": "Outflow or attrition is active; cut sunk-cost attachments early.", "FR": "Une déperdition est active ; réduisez les coûts irrécupérables."},
+        "recommendation": {"EN": "Decommission obsolete items and archive a clean post-mortem.", "FR": "Retirez les éléments obsolètes et archivez un bilan clair."},
+    },
+    (1, 2, 2, 2): {
+        "id": "laetitia", "latin": "Laetitia", "hausa": "Fara'a", "zarma": "Kani-bine", "house_sector": "Clarity / Relief",
+        "meaning": {"EN": "Joy and health.", "FR": "Joie et santé."},
+        "rec_insight": {"EN": "Tension eases; favor transparent communication and recovery.", "FR": "La tension baisse ; privilégiez la clarté et la récupération."},
+        "recommendation": {"EN": "Publish status updates and preserve buffer capacity.", "FR": "Publiez l'état d'avancement et préservez vos marges."},
+    },
+    (2, 2, 2, 1): {
+        "id": "tristitia", "latin": "Tristitia", "hausa": "Bakin Ciki", "zarma": "Bine-saray", "house_sector": "Weight / Depth",
+        "meaning": {"EN": "Sorrow and depth.", "FR": "Tristesse et profondeur."},
+        "rec_insight": {"EN": "Heavy underlying constraints demand sober root-cause analysis.", "FR": "Des contraintes lourdes exigent une analyse rigoureuse des causes."},
+        "recommendation": {"EN": "Audit unresolved risks and avoid optimistic timeline estimates.", "FR": "Auditez les risques ouverts sans surestimer les délais."},
+    },
+    (1, 2, 1, 1): {
+        "id": "puella", "latin": "Puella", "hausa": "Yarinya", "zarma": "Way-boro", "house_sector": "Balance / Form",
+        "meaning": {"EN": "Harmony and grace.", "FR": "Harmonie et grâce."},
+        "rec_insight": {"EN": "Adaptive coordination succeeds better than unilateral force.", "FR": "La coordination souple réussit mieux que la contrainte."},
+        "recommendation": {"EN": "Standardize interfaces and align stakeholders before rollout.", "FR": "Harmonisez les interfaces et alignez les parties prenantes."},
+    },
+    (1, 1, 2, 1): {
+        "id": "puer", "latin": "Puer", "hausa": "Yaro", "zarma": "Izedu-boro", "house_sector": "Spark / Impulse",
+        "meaning": {"EN": "Energy and force.", "FR": "Énergie et force."},
+        "rec_insight": {"EN": "High kinetic impulse is present; guard against hasty execution.", "FR": "Une forte impulsion est présente ; évitez la précipitation."},
+        "recommendation": {"EN": "Channel effort into a bounded pilot with rollback criteria.", "FR": "Canalisez l'effort dans un pilote borné avec repli prévu."},
+    },
+    (2, 2, 1, 2): {
+        "id": "albus", "latin": "Albus", "hausa": "Fari", "zarma": "Kwaaray", "house_sector": "Neutrality / Record",
+        "meaning": {"EN": "Wisdom and peace.", "FR": "Sagesse et paix."},
+        "rec_insight": {"EN": "Low-noise conditions support verification, audit, and mediation.", "FR": "Un contexte sobre favorise la vérification et la médiation."},
+        "recommendation": {"EN": "Verify assumptions independently before publishing conclusions.", "FR": "Vérifiez les hypothèses de manière indépendante."},
+    },
+    (2, 1, 2, 2): {
+        "id": "rubeus", "latin": "Rubeus", "hausa": "Ja", "zarma": "Chirey", "house_sector": "Friction / Alert",
+        "meaning": {"EN": "Danger and passion.", "FR": "Danger et passion."},
+        "rec_insight": {"EN": "Elevated volatility or contention; enforce strict guardrails.", "FR": "Volatilité ou friction élevée ; imposez des garde-fous stricts."},
+        "recommendation": {"EN": "Require dual review and defer high-risk changes.", "FR": "Exigez une double revue et reportez les changements risqués."},
+    },
+    (2, 1, 1, 1): {
+        "id": "caput_draconis", "latin": "Caput Draconis", "hausa": "Kan Maciji", "zarma": "Dongo-me", "house_sector": "Entry / Head",
+        "meaning": {"EN": "Beginnings and entry.", "FR": "Commencements et entrée."},
+        "rec_insight": {"EN": "A new cycle opens; initial assumptions shape downstream drift.", "FR": "Un nouveau cycle s'ouvre ; les hypothèses initiales orientent la suite."},
+        "recommendation": {"EN": "Define explicit acceptance criteria at project intake.", "FR": "Définissez des critères d'acceptation dès l'entrée."},
+    },
+    (1, 1, 1, 2): {
+        "id": "cauda_draconis", "latin": "Cauda Draconis", "hausa": "Wutsiyar Maciji", "zarma": "Dongo-wanda", "house_sector": "Exit / Closure",
+        "meaning": {"EN": "Endings and exit.", "FR": "Fins et sortie."},
+        "rec_insight": {"EN": "A cycle is closing; resolve carryover debt before starting anew.", "FR": "Un cycle se ferme ; soldez le passif avant de recommencer."},
+        "recommendation": {"EN": "Close open tickets, archive artifacts, and confirm handoff.", "FR": "Clôturez les tâches ouvertes, archivez et validez le transfert."},
+    },
+}
+
+FALLBACK_ENTRY: Dict[str, Any] = {
+    "id": "unknown", "latin": "Unmapped", "hausa": "Ba a sani ba", "zarma": "Mana bayandi", "house_sector": "Unmapped",
+    "meaning": {"EN": "Unmapped figure.", "FR": "Figure non mappée."},
+    "rec_insight": {"EN": "No canonical metadata.", "FR": "Aucune métadonnée."},
+    "recommendation": {"EN": "Verify input parity.", "FR": "Vérifiez la parité."},
+}
+
+HOUSE_SECTORS_12 = [
+    (1, "Kai", "Bo", "M1"), (2, "Arziki", "Arziky", "M2"), (3, "Yan'uwa", "Nya-ize", "M3"),
+    (4, "Gida", "Nangu", "M4"), (5, "Ya", "Ize", "D1"), (6, "Ciwo", "Doray", "D2"),
+    (7, "Mata", "Wande", "D3"), (8, "Mutuwa", "Buuya", "D4"), (9, "Tafiya", "Diray", "N1"),
+    (10, "Sarauta", "Koytaray", "N2"), (11, "Bagu", "Murna", "N3"), (12, "Makiya", "Kasay", "N4"),
+]
+
+UI_TEXT = {
+    "EN": {
+        "title": "Maroon Oracle", "subtitle": "15-Figure Shield & 12-House Reference",
+        "btn": "Generate Full Shield", "reset": "Reset All",
+        "foundations": "1. Foundations (Mothers & Daughters)", "nephews": "2. The Nephews",
+        "court": "3. The Court (Witnesses & Judge)", "reconciler": "4. The Reconciler",
+        "rec_title": "Recommended Action", "error": "Fix invalid rows before generating the shield.",
+        "hint": "Use •, ., *, |, /, or 1/2 parity tokens; spaces are ignored.",
+        "bad_token": "Invalid mark in {field}.", "mode": "Display Mode",
+        "modes": ["syncretic", "indigenous_labels"],
+    },
+    "FR": {
+        "title": "L'Oracle Marron", "subtitle": "Blason à 15 Figures & Référentiel 12 Maisons",
+        "btn": "Générer le Blason", "reset": "Réinitialiser",
+        "foundations": "1. Fondations (Mères & Filles)", "nephews": "2. Les Neveux",
+        "court": "3. La Cour (Témoins & Juge)", "reconciler": "4. Le Réconciliateur",
+        "rec_title": "Action Recommandée", "error": "Corrigez les lignes invalides avant de générer le blason.",
+        "hint": "Utilisez •, ., *, |, /, ou 1/2 ; les espaces sont ignorés.",
+        "bad_token": "Marque invalide dans {field}.", "mode": "Mode d'affichage",
+        "modes": ["syncretic", "indigenous_labels"],
+    },
+}
+
+def add_figs(f1: List[int], f2: List[int]) -> List[int]:
     return [2 if (r1 + r2) % 2 == 0 else 1 for r1, r2 in zip(f1, f2)]
 
-def render_card(fig, label, latin, hausa, zarma, color=MAROON, highlight=False):
+def parse_row_input(raw: str) -> Tuple[Optional[int], Optional[str]]:
+    text = (raw or "").strip()
+    if not text:
+        return None, "empty"
+    if not VALID_MARK_RE.match(text):
+        return None, "invalid_chars"
+    compact = re.sub(r"\s+", "", text)
+    if compact == "1":
+        return 1, None
+    if compact == "2":
+        return 2, None
+    if any(ch in "12" for ch in compact):
+        return None, "mixed_digits"
+    return (1 if len(compact) % 2 != 0 else 2), None
+
+def derive_daughters(mothers: List[List[int]]) -> List[List[int]]:
+    daughters = [[mothers[j][i] for j in range(4)] for i in range(4)]
+    for i in range(4):
+        for j in range(4):
+            if daughters[i][j] != mothers[j][i]:
+                raise AssertionError(f"Transpose mismatch at ({i},{j})")
+    return daughters
+
+def compute_shield(mothers: List[List[int]]) -> Dict[str, List[List[int]]]:
+    daughters = derive_daughters(mothers)
+    nephews = [
+        add_figs(mothers[0], mothers[1]), add_figs(mothers[2], mothers[3]),
+        add_figs(daughters[0], daughters[1]), add_figs(daughters[2], daughters[3]),
+    ]
+    rw = add_figs(nephews[0], nephews[1])
+    lw = add_figs(nephews[2], nephews[3])
+    judge = add_figs(rw, lw)
+    reconciler = add_figs(judge, mothers[0])
+    return {
+        "mothers": mothers, "daughters": daughters, "nephews": nephews,
+        "right_witness": [rw], "left_witness": [lw], "judge": [judge], "reconciler": [reconciler],
+    }
+
+def lookup_figure(fig: List[int], mode: str = "syncretic") -> Dict[str, Any]:
+    entry = CANONICAL_FIGURES.get(tuple(fig), FALLBACK_ENTRY)
+    data = dict(entry)
+    if mode == "indigenous_labels":
+        data["display_title"] = f"{entry['hausa']} / {entry['zarma']}"
+        data["display_subtitle"] = entry["house_sector"]
+    else:
+        data["display_title"] = entry["latin"]
+        data["display_subtitle"] = f"{entry['hausa']} / {entry['zarma']}"
+    return data
+
+def reset_inputs() -> None:
+    for key in INPUT_KEYS:
+        st.session_state.pop(key, None)
+    st.rerun()
+
+def render_card(fig: List[int], label: str, title: str, subtitle: str, color: str = MAROON, highlight: bool = False) -> str:
     border = f"4px solid {color}" if highlight else "1px solid #edf0f2"
     shadow = f"0 15px 40px {color}33" if highlight else "0 6px 18px rgba(0,0,0,0.06)"
-    rows = "".join([f"<div style='font-size: 30px; color: {color}; line-height: 0.9; margin: 2px 0;'>{'●' if r == 1 else '●&nbsp;&nbsp;●'}</div>" for r in fig])
-    compact_rows = "".join([f"<div style='font-size: 16px; color: black; line-height: 0.8; font-weight: bold;'>{'&bull;' if r == 1 else '&mdash;'}</div>" for r in fig])
-    
-    return f"""
-    <div style="background: white; border: {border}; border-radius: 18px; padding: 15px; text-align: center; box-shadow: {shadow}; margin-bottom: 12px; position: relative;">
-        <div style="font-size: 0.65rem; color: #a0a0a0; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">{label}</div>
-        <div style="display: flex; justify-content: center; align-items: center; gap: 15px; margin: 10px 0;">
-            <div>{rows}</div>
-            <div style="border-left: 1px solid #eee; padding-left: 12px; height: 60px; display: flex; flex-direction: column; justify-content: center;">{compact_rows}</div>
-        </div>
-        <div style="font-size: 1.0rem; font-weight: 900; color: #111; margin-top: 5px;">{latin}</div>
-        <div style="font-size: 0.85rem; color: {color}; font-weight: 700;">{hausa} / {zarma}</div>
-    </div>
-    """
+    rows = "".join(f"<div style='font-size:30px;color:{color};line-height:0.9;margin:2px 0;'>{'●' if r == 1 else '●&nbsp;&nbsp;●'}</div>" for r in fig)
+    compact = "".join(f"<div style='font-size:16px;color:black;line-height:0.8;font-weight:bold;'>{'&bull;' if r == 1 else '&mdash;'}</div>" for r in fig)
+    return (
+        f"<div style='background:white;border:{border};border-radius:18px;padding:15px;text-align:center;box-shadow:{shadow};margin-bottom:12px;'>"
+        f"<div style='font-size:0.65rem;color:#a0a0a0;font-weight:800;letter-spacing:1px;'>{label}</div>"
+        f"<div style='display:flex;justify-content:center;align-items:center;gap:15px;margin:10px 0;'>"
+        f"<div>{rows}</div>"
+        f"<div style='border-left:1px solid #eee;padding-left:12px;height:60px;display:flex;flex-direction:column;justify-content:center;'>{compact}</div></div>"
+        f"<div style='font-size:1.0rem;font-weight:900;color:#111;'>{title}</div>"
+        f"<div style='font-size:0.85rem;color:{color};font-weight:700;'>{subtitle}</div></div>"
+    )
 
-def process_input(s):
-    clean = s.replace(" ", "")
-    return (1 if len(clean) % 2 != 0 else 2) if clean else None
+def export_shield_json(shield: Dict[str, List[List[int]]], lang: str, mode: str) -> str:
+    return json.dumps({
+        "model": "15-figure-shield-mapped-to-12-house-reference",
+        "language": lang, "display_mode": mode,
+        "sections": {sec: [{"figure": fig, "meta": lookup_figure(fig, mode=mode)} for fig in figs] for sec, figs in shield.items()},
+    }, indent=2, ensure_ascii=False)
 
-# --- UI Layout ---
+def export_shield_markdown(shield: Dict[str, List[List[int]]], lang: str, mode: str) -> str:
+    lines = ["# Maroon Oracle — Shield Export", f"- Mode: `{mode}` | Language: `{lang}`", ""]
+    for key, title in [("mothers", "Mothers"), ("daughters", "Daughters"), ("nephews", "Nephews"), ("right_witness", "Right Witness"), ("left_witness", "Left Witness"), ("judge", "Judge"), ("reconciler", "Reconciler")]:
+        lines.append(f"## {title}")
+        for idx, fig in enumerate(shield[key], start=1):
+            meta = lookup_figure(fig, mode=mode)
+            lines.append(f"- #{idx} `{fig}` — **{meta['display_title']}** ({meta['display_subtitle']}): {meta['meaning'][lang]}")
+        lines.append("")
+    return "\n".join(lines)
+
 st.set_page_config(page_title="Maroon Oracle", layout="wide")
 st.markdown(f"""<style>
     @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;800;900&display=swap');
@@ -202,89 +245,72 @@ st.markdown(f"""<style>
     .stButton>button {{ background: {MAROON} !important; color: white !important; border-radius: 15px !important; height: 60px !important; width: 100%; font-size: 1.2rem !important; font-weight: 800 !important; }}
     </style>""", unsafe_allow_html=True)
 
-lang_choice = st.sidebar.selectbox("🌐 Language", ["English", "Français"])
-L = "EN" if lang_choice == "English" else "FR"
-T = UI_TEXT[L]
-if st.sidebar.button(T["reset"]): st.rerun()
+lang = "EN" if st.sidebar.selectbox("🌐 Language", ["English", "Français"]) == "English" else "FR"
+T = UI_TEXT[lang]
+mode = st.sidebar.selectbox(T["mode"], T["modes"])
+if st.sidebar.button(T["reset"]):
+    reset_inputs()
 
 st.title(T["title"])
-st.markdown(f"<p style='text-align: center; color: #666; margin-top:-20px; font-size: 1.2rem;'>{T['subtitle']}</p>", unsafe_allow_html=True)
+st.caption(f"{T['subtitle']} — {T['hint']}")
 
-# INPUT SECTION
 m_cols = st.columns(4)
-mothers_input = []
-for i in range(4):
-    with m_cols[i]:
-        st.markdown(f"<div style='text-align:center; font-weight:900; font-size:1.2rem; color:#444; margin-bottom:10px;'>M{i+1}</div>", unsafe_allow_html=True)
-        m_rows = [st.text_input(f"M{i+1}L{j+1}", key=f"m{i}r{j}", label_visibility="collapsed", placeholder="••••") for j in range(4)]
-        mothers_input.append(m_rows)
+mothers_raw = [
+    [st.text_input(f"M{i+1}L{j+1}", key=f"m{i}r{j}", label_visibility="collapsed", placeholder="••••") for j in range(4)]
+    for i in range(4)
+]
 
 if st.button(T["btn"], type="primary"):
-    M_figs = []
-    for rows in mothers_input:
-        proc = [process_input(r) for r in rows]
-        if None in proc: st.error(T["error"]); st.stop()
-        M_figs.append(proc)
-    
-    D_figs = [[M_figs[j][i] for j in range(4)] for i in range(4)]
-    N_figs = [add_figs(M_figs[0], M_figs[1]), add_figs(M_figs[2], M_figs[3]), 
-              add_figs(D_figs[0], D_figs[1]), add_figs(D_figs[2], D_figs[3])]
-    RW = add_figs(N_figs[0], N_figs[1])
-    LW = add_figs(N_figs[2], N_figs[3])
-    Judge = add_figs(RW, LW)
-    Reconciler = add_figs(Judge, M_figs[0])
+    M_figs, errors = [], []
+    for i, rows in enumerate(mothers_raw):
+        col = []
+        for j, raw in enumerate(rows):
+            val, err = parse_row_input(raw)
+            if err:
+                errors.append(T["bad_token"].format(field=f"M{i+1}L{j+1}"))
+            col.append(val)
+        M_figs.append(col)
+    if errors:
+        for e in errors:
+            st.error(e)
+        st.warning(T["error"])
+        st.stop()
 
-    # DISPLAY 1: FOUNDATIONS (Mothers & Daughters)
+    shield = compute_shield(M_figs)
     st.header(T["foundations"])
     f_cols = st.columns(8)
-    f_labels = ["M1", "M2", "M3", "M4", "D1", "D2", "D3", "D4"]
-    f_data = M_figs + D_figs
-    for i in range(8):
-        info = GEOMANTIC_DATA[tuple(f_data[i])]
-        f_cols[i].markdown(render_card(f_data[i], f_labels[i], info['latin'], info['hausa'], info['zarma']), unsafe_allow_html=True)
-        # Action details included for foundations
-        f_cols[i].markdown(f"<div style='font-size:0.85rem; color:{DARK_BLUE}; text-align:center; line-height:1.2;'><b>{info['recommendation'][L]}</b></div>", unsafe_allow_html=True)
+    for idx, (lbl, fig) in enumerate(zip(["M1","M2","M3","M4","D1","D2","D3","D4"], shield["mothers"] + shield["daughters"])):
+        meta = lookup_figure(fig, mode=mode)
+        f_cols[idx].markdown(render_card(fig, lbl, meta["display_title"], meta["display_subtitle"]), unsafe_allow_html=True)
 
-    # DISPLAY 2: NEPHEWS
     st.header(T["nephews"])
     n_cols = st.columns(4)
-    n_labels = ["N1", "N2", "N3", "N4"]
-    for i in range(4):
-        info = GEOMANTIC_DATA[tuple(N_figs[i])]
-        n_cols[i].markdown(render_card(N_figs[i], n_labels[i], info['latin'], info['hausa'], info['zarma']), unsafe_allow_html=True)
-        # Action details included for nephews
-        n_cols[i].markdown(f"<div style='font-size:0.95rem; color:{DARK_BLUE}; text-align:center; line-height:1.3;'><b>{info['recommendation'][L]}</b></div>", unsafe_allow_html=True)
+    for idx, (lbl, fig) in enumerate(zip(["N1","N2","N3","N4"], shield["nephews"])):
+        meta = lookup_figure(fig, mode=mode)
+        n_cols[idx].markdown(render_card(fig, lbl, meta["display_title"], meta["display_subtitle"]), unsafe_allow_html=True)
 
-    # DISPLAY 3: COURT
     st.header(T["court"])
     c_cols = st.columns([1, 1, 2])
-    with c_cols[0]:
-        info_rw = GEOMANTIC_DATA[tuple(RW)]
-        st.markdown(render_card(RW, "RW", info_rw['latin'], info_rw['hausa'], info_rw['zarma']), unsafe_allow_html=True)
-    with c_cols[1]:
-        info_lw = GEOMANTIC_DATA[tuple(LW)]
-        st.markdown(render_card(LW, "LW", info_lw['latin'], info_lw['hausa'], info_lw['zarma']), unsafe_allow_html=True)
-    with c_cols[2]:
-        info_j = GEOMANTIC_DATA[tuple(Judge)]
-        st.markdown(render_card(Judge, "JUDGE", info_j['latin'], info_j['hausa'], info_j['zarma'], highlight=True), unsafe_allow_html=True)
-        st.markdown(f"""<div style='background:#fff; border-left:8px solid {MAROON}; padding:20px; border-radius:15px; box-shadow:0 4px 15px rgba(0,0,0,0.08);'>
-                        <p style='margin:0; font-weight:900; color:{MAROON}; font-size:1.3rem;'>{info_j['meaning'][L]}</p>
-                        <p style='font-size:1.2rem; color:{DARK_BLUE}; margin-top:10px;'>🏺 <b>{info_j['recommendation'][L]}</b></p></div>""", unsafe_allow_html=True)
+    for col, lbl, key, hi in [(c_cols[0],"RW","right_witness",False),(c_cols[1],"LW","left_witness",False),(c_cols[2],"JUDGE","judge",True)]:
+        fig = shield[key][0]
+        meta = lookup_figure(fig, mode=mode)
+        col.markdown(render_card(fig, lbl, meta["display_title"], meta["display_subtitle"], highlight=hi), unsafe_allow_html=True)
 
-    # DISPLAY 4: RECONCILER
     st.header(T["reconciler"])
-    rec_cols = st.columns([1, 3])
-    info_rec = GEOMANTIC_DATA[tuple(Reconciler)]
-    with rec_cols[0]:
-        st.markdown(render_card(Reconciler, "RECONCILER", info_rec['latin'], info_rec['hausa'], info_rec['zarma'], highlight=True), unsafe_allow_html=True)
-    with rec_cols[1]:
-        st.markdown(f"""<div style='background:white; border-left:14px solid {MAROON}; padding:35px; border-radius:20px; box-shadow:0 15px 45px rgba(0,0,0,0.12);'>
-                        <h2 style='margin:0; color:{MAROON}; border:none; font-size:2.2rem; font-weight:900;'>{info_rec['hausa']} / {info_rec['zarma']}</h2>
-                        <p style='font-size:0.9rem; color:#888; text-transform:uppercase; letter-spacing:2px;'>{info_rec['latin']}</p>
-                        <p style='font-size:1.5rem; font-weight:800; color:#1a1a1a; margin:15px 0; line-height:1.4;'>{info_rec['rec_insight'][L]}</p>
-                        <hr style='border:1px solid #eee; margin:20px 0;'>
-                        <div style='background:#fdf2f2; padding:25px; border:2px dashed {MAROON}; border-radius:15px;'>
-                            <strong style='color:{MAROON}; font-size:1.2rem; display:block; margin-bottom:8px;'>🔥 {T['rec_title']}:</strong>
-                            <span style='font-size:1.5rem; color:{DARK_BLUE}; line-height:1.5;'><b>"{info_rec['recommendation'][L]}"</b></span>
-                        </div>
-                        </div>""", unsafe_allow_html=True)
+    rec_fig = shield["reconciler"][0]
+    rec_meta = lookup_figure(rec_fig, mode=mode)
+    r_cols = st.columns([1, 3])
+    r_cols[0].markdown(render_card(rec_fig, "RECONCILER", rec_meta["display_title"], rec_meta["display_subtitle"], highlight=True), unsafe_allow_html=True)
+    r_cols[1].markdown(
+        f"<div style='background:white;border-left:10px solid {MAROON};padding:24px;border-radius:16px;'>"
+        f"<div style='font-size:1.3rem;font-weight:900;color:{MAROON};'>{rec_meta['display_title']}</div>"
+        f"<p style='color:#222;font-weight:700;'>{rec_meta['rec_insight'][lang]}</p>"
+        f"<p style='color:{DARK_BLUE};'><b>{T['rec_title']}:</b> {rec_meta['recommendation'][lang]}</p></div>",
+        unsafe_allow_html=True,
+    )
+
+    with st.expander("12-House Reference Mapping (Shield Anchors)"):
+        st.table([{"House": h, "Hausa": ha, "Zarma": za, "Shield Anchor": anc} for h, ha, za, anc in HOUSE_SECTORS_12])
+
+    st.download_button("Download JSON", export_shield_json(shield, lang=lang, mode=mode), "maroon_oracle_shield.json", "application/json")
+    st.download_button("Download Markdown", export_shield_markdown(shield, lang=lang, mode=mode), "maroon_oracle_shield.md", "text/markdown")
