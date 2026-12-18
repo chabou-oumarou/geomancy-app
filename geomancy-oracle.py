@@ -1,4 +1,5 @@
 import json
+import random
 import re
 from typing import Any, Dict, List, Optional, Tuple
 import streamlit as st
@@ -6,6 +7,23 @@ import streamlit as st
 Figure = Tuple[int, int, int, int]
 VALID_MARK_RE = re.compile(r"^[•.*|/\s12]+$")
 INPUT_KEYS = [f"m{i}r{j}" for i in range(4) for j in range(4)]
+
+ROW_LABELS = {
+    "EN": ["R1 · Top / Head", "R2 · Upper-Mid", "R3 · Lower-Mid", "R4 · Base / Earth"],
+    "FR": ["L1 · Haut / Tête", "L2 · Haut-Milieu", "L3 · Bas-Milieu", "L4 · Base / Terre"],
+}
+
+MOTHER_ROLES = {
+    "EN": ["M1 · Anchor 1", "M2 · Anchor 2", "M3 · Anchor 3", "M4 · Anchor 4"],
+    "FR": ["M1 · Ancrage 1", "M2 · Ancrage 2", "M3 · Ancrage 3", "M4 · Ancrage 4"],
+}
+
+SAMPLE_MOTHERS = [
+    ["•", "••", "•", "••"],
+    ["••", "•", "••", "•"],
+    ["•", "•", "••", "••"],
+    ["••", "••", "•", "•"],
+]
 
 MAROON = "#800000"
 DARK_BLUE = "#003366"
@@ -126,24 +144,58 @@ HOUSE_SECTORS_12 = [
 
 UI_TEXT = {
     "EN": {
-        "title": "Maroon Oracle", "subtitle": "15-Figure Shield & 12-House Reference",
-        "btn": "Generate Full Shield", "reset": "Reset All",
-        "foundations": "1. Foundations (Mothers & Daughters)", "nephews": "2. The Nephews",
-        "court": "3. The Court (Witnesses & Judge)", "reconciler": "4. The Reconciler",
-        "rec_title": "Recommended Action", "error": "Fix invalid rows before generating the shield.",
-        "hint": "Use •, ., *, |, /, or 1/2 parity tokens; spaces are ignored.",
-        "bad_token": "Invalid mark in {field}.", "mode": "Display Mode",
+        "title": "Maroon Oracle",
+        "subtitle": "15-Figure Shield & 12-House Reference",
+        "guide_title": "How to Enter the 4 Mothers (M1–M4)",
+        "guide_body": (
+            "Each column (**M1–M4**) is one Mother figure made of **4 rows** (top to bottom). "
+            "Type dots/strokes (`•`, `.`, `*`, `|`, `/`) or parity digits (`1`, `2`). "
+            "**Odd count = 1 (`●`)**, **Even count = 2 (`● ●`)**. Spaces are ignored."
+        ),
+        "sample_btn": "Fill Sample Shield",
+        "random_btn": "Randomize Dots",
+        "btn": "Generate Full Shield",
+        "reset": "Reset All",
+        "foundations": "1. Foundations (Mothers & Daughters)",
+        "nephews": "2. The Nephews",
+        "court": "3. The Court (Witnesses & Judge)",
+        "reconciler": "4. The Reconciler",
+        "rec_title": "Recommended Action",
+        "error": "Fix invalid or empty rows before generating the shield.",
+        "bad_token": "Invalid mark in {field} ({label}). Use •, ., *, |, /, or 1/2.",
+        "mode": "Display Mode",
         "modes": ["syncretic", "indigenous_labels"],
+        "badge_empty": "Empty",
+        "badge_bad": "Invalid",
+        "badge_odd": "1 · Odd ●",
+        "badge_even": "2 · Even ●●",
     },
     "FR": {
-        "title": "L'Oracle Marron", "subtitle": "Blason à 15 Figures & Référentiel 12 Maisons",
-        "btn": "Générer le Blason", "reset": "Réinitialiser",
-        "foundations": "1. Fondations (Mères & Filles)", "nephews": "2. Les Neveux",
-        "court": "3. La Cour (Témoins & Juge)", "reconciler": "4. Le Réconciliateur",
-        "rec_title": "Action Recommandée", "error": "Corrigez les lignes invalides avant de générer le blason.",
-        "hint": "Utilisez •, ., *, |, /, ou 1/2 ; les espaces sont ignorés.",
-        "bad_token": "Marque invalide dans {field}.", "mode": "Mode d'affichage",
+        "title": "L'Oracle Marron",
+        "subtitle": "Blason à 15 Figures & Référentiel 12 Maisons",
+        "guide_title": "Comment saisir les 4 Mères (M1–M4)",
+        "guide_body": (
+            "Chaque colonne (**M1–M4**) est une Mère de **4 lignes** (haut en bas). "
+            "Saisissez des points/traits (`•`, `.`, `*`, `|`, `/`) ou `1`/`2`. "
+            "**Impair = 1 (`●`)**, **Pair = 2 (`● ●`)**. Les espaces sont ignorés."
+        ),
+        "sample_btn": "Exemple de Blason",
+        "random_btn": "Points Aléatoires",
+        "btn": "Générer le Blason",
+        "reset": "Réinitialiser",
+        "foundations": "1. Fondations (Mères & Filles)",
+        "nephews": "2. Les Neveux",
+        "court": "3. La Cour (Témoins & Juge)",
+        "reconciler": "4. Le Réconciliateur",
+        "rec_title": "Action Recommandée",
+        "error": "Corrigez les lignes vides ou invalides avant de générer le blason.",
+        "bad_token": "Marque invalide dans {field} ({label}). Utilisez •, ., *, |, /, ou 1/2.",
+        "mode": "Mode d'affichage",
         "modes": ["syncretic", "indigenous_labels"],
+        "badge_empty": "Vide",
+        "badge_bad": "Invalide",
+        "badge_odd": "1 · Impair ●",
+        "badge_even": "2 · Pair ●●",
     },
 }
 
@@ -204,19 +256,38 @@ def reset_inputs() -> None:
         st.session_state.pop(key, None)
     st.rerun()
 
+def apply_sample_inputs() -> None:
+    for i in range(4):
+        for j in range(4):
+            st.session_state[f"m{i}r{j}"] = SAMPLE_MOTHERS[i][j]
+    st.rerun()
+
+def randomize_inputs() -> None:
+    for i in range(4):
+        for j in range(4):
+            st.session_state[f"m{i}r{j}"] = "•" * random.randint(1, 6)
+    st.rerun()
+
 def render_card(fig: List[int], label: str, title: str, subtitle: str, color: str = MAROON, highlight: bool = False) -> str:
     border = f"4px solid {color}" if highlight else "1px solid #edf0f2"
     shadow = f"0 15px 40px {color}33" if highlight else "0 6px 18px rgba(0,0,0,0.06)"
     rows = "".join(f"<div style='font-size:30px;color:{color};line-height:0.9;margin:2px 0;'>{'●' if r == 1 else '●&nbsp;&nbsp;●'}</div>" for r in fig)
     compact = "".join(f"<div style='font-size:16px;color:black;line-height:0.8;font-weight:bold;'>{'&bull;' if r == 1 else '&mdash;'}</div>" for r in fig)
     return (
-        f"<div style='background:white;border:{border};border-radius:18px;padding:15px;text-align:center;box-shadow:{shadow};margin-bottom:12px;'>"
+        f"<div style='background:white;border:{border};border-radius:18px;padding:15px;text-align:center;box-shadow:{shadow};margin-bottom:10px;'>"
         f"<div style='font-size:0.65rem;color:#a0a0a0;font-weight:800;letter-spacing:1px;'>{label}</div>"
         f"<div style='display:flex;justify-content:center;align-items:center;gap:15px;margin:10px 0;'>"
         f"<div>{rows}</div>"
         f"<div style='border-left:1px solid #eee;padding-left:12px;height:60px;display:flex;flex-direction:column;justify-content:center;'>{compact}</div></div>"
         f"<div style='font-size:1.0rem;font-weight:900;color:#111;'>{title}</div>"
         f"<div style='font-size:0.85rem;color:{color};font-weight:700;'>{subtitle}</div></div>"
+    )
+
+def action_note_html(label: str, recommendation: str) -> str:
+    return (
+        f"<div style='background:#f1f5f9;border-left:4px solid {DARK_BLUE};border-radius:10px;"
+        f"padding:10px 12px;font-size:0.82rem;color:{DARK_BLUE};line-height:1.3;margin-bottom:12px;'>"
+        f"<b>{label}:</b> {recommendation}</div>"
     )
 
 def export_shield_json(shield: Dict[str, List[List[int]]], lang: str, mode: str) -> str:
@@ -227,12 +298,20 @@ def export_shield_json(shield: Dict[str, List[List[int]]], lang: str, mode: str)
     }, indent=2, ensure_ascii=False)
 
 def export_shield_markdown(shield: Dict[str, List[List[int]]], lang: str, mode: str) -> str:
+    rec_label = UI_TEXT[lang]["rec_title"]
     lines = ["# Maroon Oracle — Shield Export", f"- Mode: `{mode}` | Language: `{lang}`", ""]
-    for key, title in [("mothers", "Mothers"), ("daughters", "Daughters"), ("nephews", "Nephews"), ("right_witness", "Right Witness"), ("left_witness", "Left Witness"), ("judge", "Judge"), ("reconciler", "Reconciler")]:
+    for key, title in [
+        ("mothers", "Mothers"), ("daughters", "Daughters"), ("nephews", "Nephews"),
+        ("right_witness", "Right Witness"), ("left_witness", "Left Witness"),
+        ("judge", "Judge"), ("reconciler", "Reconciler"),
+    ]:
         lines.append(f"## {title}")
         for idx, fig in enumerate(shield[key], start=1):
             meta = lookup_figure(fig, mode=mode)
-            lines.append(f"- #{idx} `{fig}` — **{meta['display_title']}** ({meta['display_subtitle']}): {meta['meaning'][lang]}")
+            lines.append(
+                f"- #{idx} `{fig}` — **{meta['display_title']}** ({meta['display_subtitle']}): "
+                f"{meta['meaning'][lang]} | {rec_label}: {meta['recommendation'][lang]}"
+            )
         lines.append("")
     return "\n".join(lines)
 
@@ -242,7 +321,7 @@ st.markdown(f"""<style>
     html, body, [data-testid="stAppViewContainer"] {{ background-color: #f8fafc; font-family: 'Outfit', sans-serif; }}
     h1 {{ font-weight: 900; color: #1e272e !important; text-align: center; font-size: 3rem !important; }}
     h2 {{ color: {MAROON} !important; border-bottom: 3px solid {MAROON}22; padding-bottom: 8px; margin-top: 35px; font-size: 1.8rem; font-weight: 800; }}
-    .stButton>button {{ background: {MAROON} !important; color: white !important; border-radius: 15px !important; height: 60px !important; width: 100%; font-size: 1.2rem !important; font-weight: 800 !important; }}
+    .stButton>button {{ background: {MAROON} !important; color: white !important; border-radius: 15px !important; height: 52px !important; width: 100%; font-size: 1.05rem !important; font-weight: 800 !important; }}
     </style>""", unsafe_allow_html=True)
 
 lang = "EN" if st.sidebar.selectbox("🌐 Language", ["English", "Français"]) == "English" else "FR"
@@ -252,22 +331,62 @@ if st.sidebar.button(T["reset"]):
     reset_inputs()
 
 st.title(T["title"])
-st.caption(f"{T['subtitle']} — {T['hint']}")
+st.markdown(f"<p style='text-align:center;color:#666;margin-top:-12px;font-size:1.1rem;'>{T['subtitle']}</p>", unsafe_allow_html=True)
 
-m_cols = st.columns(4)
-mothers_raw = [
-    [st.text_input(f"M{i+1}L{j+1}", key=f"m{i}r{j}", label_visibility="collapsed", placeholder="••••") for j in range(4)]
-    for i in range(4)
-]
+with st.expander(T["guide_title"], expanded=True):
+    st.markdown(T["guide_body"])
+    h_cols = st.columns([1, 1, 2])
+    if h_cols[0].button(T["sample_btn"]):
+        apply_sample_inputs()
+    if h_cols[1].button(T["random_btn"]):
+        randomize_inputs()
 
-if st.button(T["btn"], type="primary"):
+row_labels = ROW_LABELS[lang]
+mother_roles = MOTHER_ROLES[lang]
+
+with st.form("mothers_form", clear_on_submit=False):
+    m_cols = st.columns(4)
+    mothers_raw: List[List[str]] = []
+    for i in range(4):
+        with m_cols[i]:
+            st.markdown(
+                f"<div style='text-align:center;font-weight:900;font-size:1.05rem;color:{MAROON};"
+                f"background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:6px;margin-bottom:8px;'>"
+                f"{mother_roles[i]}</div>",
+                unsafe_allow_html=True,
+            )
+            col_inputs: List[str] = []
+            for j in range(4):
+                key = f"m{i}r{j}"
+                st.caption(row_labels[j])
+                val_raw = st.text_input(
+                    f"M{i+1} {row_labels[j]}",
+                    key=key,
+                    label_visibility="collapsed",
+                    placeholder="e.g. • or •••• or 1/2",
+                )
+                parity, err = parse_row_input(val_raw)
+                if err == "empty":
+                    st.markdown(f"<div style='font-size:0.75rem;color:#94a3b8;margin-top:-8px;margin-bottom:6px;'>{T['badge_empty']}</div>", unsafe_allow_html=True)
+                elif err is not None:
+                    st.markdown(f"<div style='font-size:0.75rem;color:#b91c1c;font-weight:700;margin-top:-8px;margin-bottom:6px;'>{T['badge_bad']}</div>", unsafe_allow_html=True)
+                elif parity == 1:
+                    st.markdown(f"<div style='font-size:0.75rem;color:{MAROON};font-weight:700;margin-top:-8px;margin-bottom:6px;'>{T['badge_odd']}</div>", unsafe_allow_html=True)
+                else:
+                    st.markdown(f"<div style='font-size:0.75rem;color:{DARK_BLUE};font-weight:700;margin-top:-8px;margin-bottom:6px;'>{T['badge_even']}</div>", unsafe_allow_html=True)
+                col_inputs.append(val_raw)
+            mothers_raw.append(col_inputs)
+
+    submitted = st.form_submit_button(T["btn"], type="primary", use_container_width=True)
+
+if submitted:
     M_figs, errors = [], []
     for i, rows in enumerate(mothers_raw):
         col = []
         for j, raw in enumerate(rows):
             val, err = parse_row_input(raw)
             if err:
-                errors.append(T["bad_token"].format(field=f"M{i+1}L{j+1}"))
+                errors.append(T["bad_token"].format(field=f"M{i+1}", label=row_labels[j]))
             col.append(val)
         M_figs.append(col)
     if errors:
@@ -277,35 +396,57 @@ if st.button(T["btn"], type="primary"):
         st.stop()
 
     shield = compute_shield(M_figs)
+
+    # 1. FOUNDATIONS (Mothers & Daughters)
     st.header(T["foundations"])
     f_cols = st.columns(8)
-    for idx, (lbl, fig) in enumerate(zip(["M1","M2","M3","M4","D1","D2","D3","D4"], shield["mothers"] + shield["daughters"])):
+    for idx, (lbl, fig) in enumerate(zip(["M1", "M2", "M3", "M4", "D1", "D2", "D3", "D4"], shield["mothers"] + shield["daughters"])):
         meta = lookup_figure(fig, mode=mode)
         f_cols[idx].markdown(render_card(fig, lbl, meta["display_title"], meta["display_subtitle"]), unsafe_allow_html=True)
+        f_cols[idx].markdown(action_note_html(T["rec_title"], meta["recommendation"][lang]), unsafe_allow_html=True)
 
+    # 2. NEPHEWS
     st.header(T["nephews"])
     n_cols = st.columns(4)
-    for idx, (lbl, fig) in enumerate(zip(["N1","N2","N3","N4"], shield["nephews"])):
+    for idx, (lbl, fig) in enumerate(zip(["N1", "N2", "N3", "N4"], shield["nephews"])):
         meta = lookup_figure(fig, mode=mode)
         n_cols[idx].markdown(render_card(fig, lbl, meta["display_title"], meta["display_subtitle"]), unsafe_allow_html=True)
+        n_cols[idx].markdown(action_note_html(T["rec_title"], meta["recommendation"][lang]), unsafe_allow_html=True)
 
+    # 3. COURT (RW, LW, Judge)
     st.header(T["court"])
     c_cols = st.columns([1, 1, 2])
-    for col, lbl, key, hi in [(c_cols[0],"RW","right_witness",False),(c_cols[1],"LW","left_witness",False),(c_cols[2],"JUDGE","judge",True)]:
+    for col, lbl, key, hi in [
+        (c_cols[0], "RW", "right_witness", False),
+        (c_cols[1], "LW", "left_witness", False),
+        (c_cols[2], "JUDGE", "judge", True),
+    ]:
         fig = shield[key][0]
         meta = lookup_figure(fig, mode=mode)
         col.markdown(render_card(fig, lbl, meta["display_title"], meta["display_subtitle"], highlight=hi), unsafe_allow_html=True)
+        if key != "judge":
+            col.markdown(action_note_html(T["rec_title"], meta["recommendation"][lang]), unsafe_allow_html=True)
+        else:
+            col.markdown(
+                f"<div style='background:#fff;border-left:8px solid {MAROON};padding:18px;border-radius:14px;box-shadow:0 4px 15px rgba(0,0,0,0.08);'>"
+                f"<p style='margin:0;font-weight:900;color:{MAROON};font-size:1.15rem;'>{meta['meaning'][lang]}</p>"
+                f"<p style='margin:8px 0 0 0;color:{DARK_BLUE};font-size:1.05rem;'><b>{T['rec_title']}:</b> {meta['recommendation'][lang]}</p></div>",
+                unsafe_allow_html=True,
+            )
 
+    # 4. RECONCILER
     st.header(T["reconciler"])
     rec_fig = shield["reconciler"][0]
     rec_meta = lookup_figure(rec_fig, mode=mode)
     r_cols = st.columns([1, 3])
     r_cols[0].markdown(render_card(rec_fig, "RECONCILER", rec_meta["display_title"], rec_meta["display_subtitle"], highlight=True), unsafe_allow_html=True)
     r_cols[1].markdown(
-        f"<div style='background:white;border-left:10px solid {MAROON};padding:24px;border-radius:16px;'>"
-        f"<div style='font-size:1.3rem;font-weight:900;color:{MAROON};'>{rec_meta['display_title']}</div>"
-        f"<p style='color:#222;font-weight:700;'>{rec_meta['rec_insight'][lang]}</p>"
-        f"<p style='color:{DARK_BLUE};'><b>{T['rec_title']}:</b> {rec_meta['recommendation'][lang]}</p></div>",
+        f"<div style='background:white;border-left:12px solid {MAROON};padding:28px;border-radius:18px;box-shadow:0 12px 32px rgba(0,0,0,0.08);'>"
+        f"<div style='font-size:1.5rem;font-weight:900;color:{MAROON};'>{rec_meta['display_title']}</div>"
+        f"<p style='color:#1e293b;font-weight:700;font-size:1.15rem;margin:10px 0;'>{rec_meta['rec_insight'][lang]}</p>"
+        f"<div style='background:#fdf2f2;padding:18px;border:2px dashed {MAROON};border-radius:12px;'>"
+        f"<b style='color:{MAROON};'>{T['rec_title']}:</b> "
+        f"<span style='color:{DARK_BLUE};font-weight:700;'>{rec_meta['recommendation'][lang]}</span></div></div>",
         unsafe_allow_html=True,
     )
 
