@@ -28,103 +28,151 @@ SAMPLE_MOTHERS = [
 MAROON = "#800000"
 DARK_BLUE = "#003366"
 
-# --- 1. DATA MAP: CANONICAL TUPLES, TRILINGUAL LABELS & ACTIONS ---
+# --- 1. DATA MAP: CANONICAL TUPLES, TRILINGUAL LABELS & RITUAL ACTIONS ---
 CANONICAL_FIGURES: Dict[Figure, Dict[str, Any]] = {
     (1, 1, 1, 1): {
         "id": "via", "latin": "Via", "hausa": "Hanya", "zarma": "Fondi", "house_sector": "Road / Movement",
         "meaning": {"EN": "Change and journeys.", "FR": "Changement et voyages."},
         "rec_insight": {"EN": "The path is open; movement across thresholds is active.", "FR": "Le chemin est ouvert ; le mouvement entre les seuils est actif."},
-        "recommendation": {"EN": "Mark a boundary threshold and keep travel records clear.", "FR": "Marquez un seuil de passage et consignez l'itinéraire."},
+        "recommendation": {
+            "EN": "Ritual / Offering: Pour a libation of 'Fura' (millet and milk) at a three-way crossroads; log travel records.",
+            "FR": "Rituel / Offrande : Versez une libation de 'Fura' (mil et lait) à un carrefour à trois voies ; consignez l'itinéraire.",
+        },
     },
     (2, 2, 2, 2): {
         "id": "populus", "latin": "Populus", "hausa": "Jama'a", "zarma": "Boro-boize", "house_sector": "Crowd / Assembly",
         "meaning": {"EN": "Stability and public matters.", "FR": "Stabilité et affaires publiques."},
         "rec_insight": {"EN": "Collective alignment dominates; verify consensus before acting.", "FR": "La convergence collective domine ; vérifiez le consensus avant d'agir."},
-        "recommendation": {"EN": "Share findings with the group and document communal obligations.", "FR": "Partagez les constats avec le groupe et formalisez les engagements."},
+        "recommendation": {
+            "EN": "Sacrifice / Offering: Offer a white hen or communal grain Sadaka at a gathering shrine to seal social peace.",
+            "FR": "Sacrifice / Offrande : Offrez une poule blanche ou une Sadaka de grains pour sceller la paix sociale.",
+        },
     },
     (2, 1, 1, 2): {
         "id": "conjunctio", "latin": "Conjunctio", "hausa": "Gama", "zarma": "Marga", "house_sector": "Union / Binding",
         "meaning": {"EN": "Union and joining together.", "FR": "Union et rapprochement."},
         "rec_insight": {"EN": "Two streams converge; terms of cooperation need explicit framing.", "FR": "Deux flux convergent ; les termes de coopération exigent un cadre clair."},
-        "recommendation": {"EN": "Record joint responsibilities and confirm mutual constraints.", "FR": "Consignez les responsabilités conjointes et validez les contraintes."},
+        "recommendation": {
+            "EN": "Binding Ritual: Tie white and blue cloth near a Baobab with shared kola offering; document joint terms.",
+            "FR": "Rituel d'alliance : Nouez un tissu blanc et bleu près d'un baobab avec offrande de cola ; formalisez l'accord.",
+        },
     },
     (1, 2, 2, 1): {
         "id": "carcer", "latin": "Carcer", "hausa": "Sarka", "zarma": "Kase", "house_sector": "Enclosure / Delay",
         "meaning": {"EN": "Restriction and delay.", "FR": "Restriction et retard."},
         "rec_insight": {"EN": "Containment or bottleneck detected; audit dependencies before forcing change.", "FR": "Confinement ou goulot détecté ; auditez les dépendances avant d'agir."},
-        "recommendation": {"EN": "Pause irreversible commitments and isolate blocking prerequisites.", "FR": "Suspendez les engagements irréversibles et isolez les blocages."},
+        "recommendation": {
+            "EN": "Release Ritual: Break old iron or a dry gourd at the threshold with a salt/grain offering; pause irreversible moves.",
+            "FR": "Rituel de levée : Brisez du vieux fer ou une calebasse au seuil avec offrande de sel/grain ; suspendez l'irréversible.",
+        },
     },
     (2, 2, 1, 1): {
         "id": "fortuna_major", "latin": "Fortuna Major", "hausa": "Nasarawa", "zarma": "Izedu Beeri", "house_sector": "Ascent / Base",
         "meaning": {"EN": "Great fortune and victory.", "FR": "Grande fortune et victoire."},
         "rec_insight": {"EN": "Structural momentum favors consolidation from the ground up.", "FR": "L'élan structurel favorise une consolidation durable."},
-        "recommendation": {"EN": "Lock in verified baselines and avoid overextending scope.", "FR": "Verrouillez les bases vérifiées sans étendre le périmètre."},
+        "recommendation": {
+            "EN": "Sacrifice / Sadaka: Offer a white ram or distribute kola nuts to elders/practitioners; lock verified baselines.",
+            "FR": "Sacrifice / Sadaka : Offrez un bélier blanc ou distribuez des noix de cola ; verrouillez les bases vérifiées.",
+        },
     },
     (1, 1, 2, 2): {
         "id": "fortuna_minor", "latin": "Fortuna Minor", "hausa": "Bakin Wata", "zarma": "Izedu Kaina", "house_sector": "Swift Turn",
         "meaning": {"EN": "Small success and swift luck.", "FR": "Petite fortune et chance rapide."},
         "rec_insight": {"EN": "Short-horizon gain is available, but requires disciplined follow-through.", "FR": "Un gain à court terme est possible, sous réserve d'un suivi rigoureux."},
-        "recommendation": {"EN": "Capture immediate wins and schedule a review checkpoint.", "FR": "Capitalisez sur les acquis immédiats et planifiez un contrôle."},
+        "recommendation": {
+            "EN": "Offering: Share dates and honeyed water with children as Sadaka; capture immediate wins and review.",
+            "FR": "Offrande : Partagez dattes et eau miellée aux enfants en Sadaka ; consolidez les acquis immédiats.",
+        },
     },
     (2, 1, 2, 1): {
         "id": "acquisitio", "latin": "Acquisitio", "hausa": "Samu", "zarma": "Samu", "house_sector": "Gain / Inflow",
         "meaning": {"EN": "Profit and gain.", "FR": "Profit et gain."},
         "rec_insight": {"EN": "Net inflow is indicated; verify provenance and custody records.", "FR": "Un apport net est indiqué ; vérifiez la provenance et la garde."},
-        "recommendation": {"EN": "Log acquired assets immediately and reconcile ledger totals.", "FR": "Enregistrez les actifs acquis et rapprochez les totaux."},
+        "recommendation": {
+            "EN": "Grounding Offering: Bury seven cowries or millet seeds in moist earth; log custody and reconcile ledgers.",
+            "FR": "Offrande d'ancrage : Enfouissez sept cauris ou grains de mil en terre humide ; rapprochez les registres.",
+        },
     },
     (1, 2, 1, 2): {
         "id": "amissio", "latin": "Amissio", "hausa": "Rashi", "zarma": "Wura", "house_sector": "Loss / Release",
         "meaning": {"EN": "Loss and letting go.", "FR": "Perte et lâcher-prise."},
         "rec_insight": {"EN": "Outflow or attrition is active; cut sunk-cost attachments early.", "FR": "Une déperdition est active ; réduisez les coûts irrécupérables."},
-        "recommendation": {"EN": "Decommission obsolete items and archive a clean post-mortem.", "FR": "Retirez les éléments obsolètes et archivez un bilan clair."},
+        "recommendation": {
+            "EN": "Cleansing Ritual: Take a black-soap bath and release the sponge into running water; archive a clean post-mortem.",
+            "FR": "Rituel de purification : Bain au savon noir et lâcher de l'éponge au fil de l'eau ; archivez un bilan clair.",
+        },
     },
     (1, 2, 2, 2): {
         "id": "laetitia", "latin": "Laetitia", "hausa": "Fara'a", "zarma": "Kani-bine", "house_sector": "Clarity / Relief",
         "meaning": {"EN": "Joy and health.", "FR": "Joie et santé."},
         "rec_insight": {"EN": "Tension eases; favor transparent communication and recovery.", "FR": "La tension baisse ; privilégiez la clarté et la récupération."},
-        "recommendation": {"EN": "Publish status updates and preserve buffer capacity.", "FR": "Publiez l'état d'avancement et préservez vos marges."},
+        "recommendation": {
+            "EN": "Incense / Offering: Burn 'Turaren Wuta' resin, wear white, and offer light grain; publish status updates.",
+            "FR": "Encens / Offrande : Brûlez du 'Turaren Wuta', portez du blanc et offrez du grain ; publiez l'avancement.",
+        },
     },
     (2, 2, 2, 1): {
         "id": "tristitia", "latin": "Tristitia", "hausa": "Bakin Ciki", "zarma": "Bine-saray", "house_sector": "Weight / Depth",
         "meaning": {"EN": "Sorrow and depth.", "FR": "Tristesse et profondeur."},
         "rec_insight": {"EN": "Heavy underlying constraints demand sober root-cause analysis.", "FR": "Des contraintes lourdes exigent une analyse rigoureuse des causes."},
-        "recommendation": {"EN": "Audit unresolved risks and avoid optimistic timeline estimates.", "FR": "Auditez les risques ouverts sans surestimer les délais."},
+        "recommendation": {
+            "EN": "Earth Offering: Place charcoal and a small libation at a termite mound to ground weight; audit open risks.",
+            "FR": "Offrande terrestre : Déposez charbon et libation sur une termitière ; auditez les risques ouverts.",
+        },
     },
     (1, 2, 1, 1): {
         "id": "puella", "latin": "Puella", "hausa": "Yarinya", "zarma": "Way-boro", "house_sector": "Balance / Form",
         "meaning": {"EN": "Harmony and grace.", "FR": "Harmonie et grâce."},
         "rec_insight": {"EN": "Adaptive coordination succeeds better than unilateral force.", "FR": "La coordination souple réussit mieux que la contrainte."},
-        "recommendation": {"EN": "Standardize interfaces and align stakeholders before rollout.", "FR": "Harmonisez les interfaces et alignez les parties prenantes."},
+        "recommendation": {
+            "EN": "Water Offering: Apply henna (Lalle) and pour clean scented water as an offering; align stakeholders.",
+            "FR": "Offrande d'eau : Appliquez du henné (Lalle) et versez de l'eau parfumée ; alignez les parties prenantes.",
+        },
     },
     (1, 1, 2, 1): {
         "id": "puer", "latin": "Puer", "hausa": "Yaro", "zarma": "Izedu-boro", "house_sector": "Spark / Impulse",
         "meaning": {"EN": "Energy and force.", "FR": "Énergie et force."},
         "rec_insight": {"EN": "High kinetic impulse is present; guard against hasty execution.", "FR": "Une forte impulsion est présente ; évitez la précipitation."},
-        "recommendation": {"EN": "Channel effort into a bounded pilot with rollback criteria.", "FR": "Canalisez l'effort dans un pilote borné avec repli prévu."},
+        "recommendation": {
+            "EN": "Libation / Forge Work: Anoint iron tools with red palm oil as an offering; run a bounded pilot with rollback.",
+            "FR": "Libation / Forge : Oignez les outils en fer d'huile de palme rouge ; lancez un pilote borné avec repli.",
+        },
     },
     (2, 2, 1, 2): {
         "id": "albus", "latin": "Albus", "hausa": "Fari", "zarma": "Kwaaray", "house_sector": "Neutrality / Record",
         "meaning": {"EN": "Wisdom and peace.", "FR": "Sagesse et paix."},
         "rec_insight": {"EN": "Low-noise conditions support verification, audit, and mediation.", "FR": "Un contexte sobre favorise la vérification et la médiation."},
-        "recommendation": {"EN": "Verify assumptions independently before publishing conclusions.", "FR": "Vérifiez les hypothèses de manière indépendante."},
+        "recommendation": {
+            "EN": "White Offering: Present fresh milk and white kola nuts to elders; verify assumptions independently.",
+            "FR": "Offrande blanche : Offrez lait frais et noix de cola blanches aux anciens ; vérifiez les hypothèses.",
+        },
     },
     (2, 1, 2, 2): {
         "id": "rubeus", "latin": "Rubeus", "hausa": "Ja", "zarma": "Chirey", "house_sector": "Friction / Alert",
         "meaning": {"EN": "Danger and passion.", "FR": "Danger et passion."},
         "rec_insight": {"EN": "Elevated volatility or contention; enforce strict guardrails.", "FR": "Volatilité ou friction élevée ; imposez des garde-fous stricts."},
-        "recommendation": {"EN": "Require dual review and defer high-risk changes.", "FR": "Exigez une double revue et reportez les changements risqués."},
+        "recommendation": {
+            "EN": "Warding Offering: Scatter wood ash and a protective grain pinch at the gate; require dual review.",
+            "FR": "Offrande de protection : Répandez cendre de bois et pincée de grain au seuil ; exigez une double revue.",
+        },
     },
     (2, 1, 1, 1): {
         "id": "caput_draconis", "latin": "Caput Draconis", "hausa": "Kan Maciji", "zarma": "Dongo-me", "house_sector": "Entry / Head",
         "meaning": {"EN": "Beginnings and entry.", "FR": "Commencements et entrée."},
         "rec_insight": {"EN": "A new cycle opens; initial assumptions shape downstream drift.", "FR": "Un nouveau cycle s'ouvre ; les hypothèses initiales orientent la suite."},
-        "recommendation": {"EN": "Define explicit acceptance criteria at project intake.", "FR": "Définissez des critères d'acceptation dès l'entrée."},
+        "recommendation": {
+            "EN": "Threshold Ritual: Plant a protective sapling or offer water at entry; define explicit acceptance criteria.",
+            "FR": "Rituel d'entrée : Plantez un jeune arbre protecteur ou offrez de l'eau ; fixez des critères d'acceptation.",
+        },
     },
     (1, 1, 1, 2): {
         "id": "cauda_draconis", "latin": "Cauda Draconis", "hausa": "Wutsiyar Maciji", "zarma": "Dongo-wanda", "house_sector": "Exit / Closure",
         "meaning": {"EN": "Endings and exit.", "FR": "Fins et sortie."},
         "rec_insight": {"EN": "A cycle is closing; resolve carryover debt before starting anew.", "FR": "Un cycle se ferme ; soldez le passif avant de recommencer."},
-        "recommendation": {"EN": "Close open tickets, archive artifacts, and confirm handoff.", "FR": "Clôturez les tâches ouvertes, archivez et validez le transfert."},
+        "recommendation": {
+            "EN": "Closure Ritual: Sweep the threshold at sunset with a closing libation; settle debts and archive artifacts.",
+            "FR": "Rituel de clôture : Balayez le seuil au coucher du soleil avec libation ; soldez les dettes et archivez.",
+        },
     },
 }
 
@@ -132,7 +180,10 @@ FALLBACK_ENTRY: Dict[str, Any] = {
     "id": "unknown", "latin": "Unmapped", "hausa": "Ba a sani ba", "zarma": "Mana bayandi", "house_sector": "Unmapped",
     "meaning": {"EN": "Unmapped figure.", "FR": "Figure non mappée."},
     "rec_insight": {"EN": "No canonical metadata.", "FR": "Aucune métadonnée."},
-    "recommendation": {"EN": "Verify input parity.", "FR": "Vérifiez la parité."},
+    "recommendation": {
+        "EN": "Ritual / Check: Defer offerings until input parity and schema mapping are verified.",
+        "FR": "Rituel / Vérification : Reportez les offrandes jusqu'à validation de la parité et du schéma.",
+    },
 }
 
 HOUSE_SECTORS_12 = [
@@ -160,7 +211,7 @@ UI_TEXT = {
         "nephews": "2. The Nephews",
         "court": "3. The Court (Witnesses & Judge)",
         "reconciler": "4. The Reconciler",
-        "rec_title": "Recommended Action",
+        "rec_title": "Recommended Ritual & Action",
         "error": "Fix invalid or empty rows before generating the shield.",
         "bad_token": "Invalid mark in {field} ({label}). Use •, ., *, |, /, or 1/2.",
         "mode": "Display Mode",
@@ -187,7 +238,7 @@ UI_TEXT = {
         "nephews": "2. Les Neveux",
         "court": "3. La Cour (Témoins & Juge)",
         "reconciler": "4. Le Réconciliateur",
-        "rec_title": "Action Recommandée",
+        "rec_title": "Rituel & Action Recommandés",
         "error": "Corrigez les lignes vides ou invalides avant de générer le blason.",
         "bad_token": "Marque invalide dans {field} ({label}). Utilisez •, ., *, |, /, ou 1/2.",
         "mode": "Mode d'affichage",
